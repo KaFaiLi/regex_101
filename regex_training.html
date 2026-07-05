@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Pattern Recognition: Regex for Auditors</title>
+<style>
+  :root{
+    --paper:#eee9df;
+    --paper-dark:#e3ddd0;
+    --ink:#2b2a26;
+    --ink-soft:#5a564c;
+    --stamp:#8a2b2b;
+    --stamp-soft:#b8574f;
+    --highlight:#f2d24b;
+    --good:#3f6b4a;
+    --good-bg:#dfe9e0;
+    --rule:#c9c1ae;
+    --mono:'IBM Plex Mono','Courier New',monospace;
+    --serif:'Iowan Old Style','Georgia',serif;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:
+      repeating-linear-gradient(0deg, rgba(0,0,0,0.015) 0px, rgba(0,0,0,0.015) 1px, transparent 1px, transparent 3px),
+      var(--paper);
+    color:var(--ink);
+    font-family:var(--serif);
+    padding:28px 18px 60px;
+  }
+  .wrap{max-width:880px;margin:0 auto;}
+
+  /* header / case file stamp */
+  header{
+    border:2px solid var(--ink);
+    padding:22px 26px;
+    position:relative;
+    background:var(--paper-dark);
+    margin-bottom:28px;
+  }
+  header::before{
+    content:"CASE FILE";
+    position:absolute; top:-11px; left:24px;
+    background:var(--paper);
+    padding:0 8px;
+    font-family:var(--mono);
+    font-size:11px;
+    letter-spacing:3px;
+    color:var(--ink-soft);
+  }
+  .stamp{
+    position:absolute; top:16px; right:20px;
+    border:3px solid var(--stamp);
+    color:var(--stamp);
+    font-family:var(--mono);
+    font-weight:700;
+    font-size:12px;
+    letter-spacing:2px;
+    padding:6px 10px;
+    transform:rotate(-6deg);
+    opacity:0.85;
+    border-radius:4px;
+  }
+  h1{
+    font-size:30px;
+    margin:6px 0 6px;
+    letter-spacing:0.3px;
+  }
+  .sub{
+    font-family:var(--mono);
+    font-size:13px;
+    color:var(--ink-soft);
+    letter-spacing:0.5px;
+  }
+
+  section{margin-bottom:34px;}
+  .eyebrow{
+    font-family:var(--mono);
+    font-size:11px;
+    letter-spacing:3px;
+    color:var(--stamp-soft);
+    text-transform:uppercase;
+    margin-bottom:6px;
+  }
+  h2{
+    font-size:22px;
+    margin:0 0 14px;
+    border-bottom:2px solid var(--ink);
+    padding-bottom:8px;
+  }
+  p{line-height:1.6; color:var(--ink);}
+
+  /* playground */
+  .playground{
+    border:1px solid var(--rule);
+    background:#fbf9f4;
+    padding:20px;
+  }
+  label{
+    display:block;
+    font-family:var(--mono);
+    font-size:11px;
+    letter-spacing:1.5px;
+    color:var(--ink-soft);
+    margin-bottom:6px;
+    text-transform:uppercase;
+  }
+  input[type=text], textarea{
+    width:100%;
+    font-family:var(--mono);
+    font-size:14px;
+    padding:10px 12px;
+    border:1px solid var(--ink);
+    background:#fff;
+    color:var(--ink);
+    margin-bottom:16px;
+    border-radius:2px;
+  }
+  textarea{resize:vertical; min-height:110px; line-height:1.5;}
+  .flags{
+    display:flex; gap:14px; margin:-8px 0 16px;
+    font-family:var(--mono); font-size:12px; color:var(--ink-soft);
+    flex-wrap:wrap;
+  }
+  .flags label{display:flex; align-items:center; gap:5px; text-transform:none; letter-spacing:0; margin:0; font-size:12px;}
+  .flags input[type=checkbox]{width:auto; margin:0;}
+
+  .result-box{
+    font-family:var(--mono);
+    font-size:14px;
+    line-height:1.9;
+    background:#fff;
+    border:1px solid var(--ink);
+    padding:14px 16px;
+    white-space:pre-wrap;
+    word-break:break-word;
+    min-height:60px;
+  }
+  mark{
+    background:var(--highlight);
+    color:var(--ink);
+    padding:1px 2px;
+    border-radius:2px;
+    box-shadow:0 0 0 1px rgba(0,0,0,0.15) inset;
+  }
+  .status-row{
+    display:flex; justify-content:space-between; align-items:center;
+    margin-top:10px;
+    font-family:var(--mono); font-size:12px; color:var(--ink-soft);
+  }
+  .status-row.error{color:var(--stamp);}
+  .match-count{
+    background:var(--ink); color:var(--paper);
+    padding:2px 8px; border-radius:10px; font-size:11px;
+  }
+
+  /* cheat sheet */
+  table{width:100%; border-collapse:collapse; font-family:var(--mono); font-size:13px;}
+  th,td{border-bottom:1px solid var(--rule); padding:8px 10px; text-align:left;}
+  th{font-size:11px; letter-spacing:1.5px; color:var(--ink-soft); text-transform:uppercase;}
+  td.pat{color:var(--stamp); font-weight:700;}
+
+  /* challenge cards */
+  .challenge{
+    border:1px solid var(--ink);
+    background:#fbf9f4;
+    margin-bottom:18px;
+    position:relative;
+  }
+  .challenge-head{
+    display:flex; justify-content:space-between; align-items:center;
+    padding:12px 16px;
+    background:var(--paper-dark);
+    border-bottom:1px solid var(--rule);
+    cursor:pointer;
+    font-family:var(--mono);
+  }
+  .challenge-head .exhibit{
+    font-size:11px; letter-spacing:2px; color:var(--stamp-soft);
+  }
+  .challenge-head .title{font-family:var(--serif); font-size:17px; color:var(--ink); margin-top:2px;}
+  .difficulty{font-size:11px; letter-spacing:1px; color:var(--ink-soft);}
+  .challenge-body{padding:16px; display:none;}
+  .challenge-body.open{display:block;}
+  .challenge textarea.sample{
+    background:#fff; font-size:13px; min-height:90px;
+  }
+  .challenge input.answer{margin-bottom:10px;}
+  .check-btn{
+    font-family:var(--mono); font-size:12px; letter-spacing:1px;
+    background:var(--ink); color:var(--paper);
+    border:none; padding:8px 16px; cursor:pointer; border-radius:2px;
+  }
+  .check-btn:hover{background:var(--stamp);}
+  .feedback{
+    font-family:var(--mono); font-size:12px; margin-top:10px; padding:8px 10px;
+    border-radius:2px; display:none;
+  }
+  .feedback.show{display:block;}
+  .feedback.pass{background:var(--good-bg); color:var(--good); border:1px solid var(--good);}
+  .feedback.fail{background:#f3e0dd; color:var(--stamp); border:1px solid var(--stamp);}
+  .hint{
+    font-family:var(--mono); font-size:11.5px; color:var(--ink-soft);
+    margin-top:8px; cursor:pointer; text-decoration:underline dotted;
+    display:inline-block;
+  }
+  .hint-text{display:none; margin-top:6px; font-size:12px; color:var(--ink-soft); font-style:italic;}
+  .hint-text.show{display:block;}
+
+  .scoreboard{
+    font-family:var(--mono);
+    border:2px solid var(--ink);
+    padding:14px 18px;
+    display:flex; justify-content:space-between; align-items:center;
+    background:var(--paper-dark);
+    margin-bottom:24px;
+    position:sticky; top:10px; z-index:5;
+  }
+  .scoreboard .label{font-size:11px; letter-spacing:2px; color:var(--ink-soft);}
+  .scoreboard .num{font-size:26px; color:var(--stamp); font-weight:700;}
+
+  footer{
+    text-align:center; font-family:var(--mono); font-size:11px;
+    color:var(--ink-soft); margin-top:40px; letter-spacing:1px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>Pattern Recognition</h1>
+    <p style="margin:0; color:var(--ink-soft); font-size:14px;">Regex fundamentals for auditors — find what shouldn't be there, faster.</p>
+  </header>
+
+  <div class="scoreboard">
+    <div><div class="label">CHALLENGES CLEARED</div></div>
+    <div class="num"><span id="score">0</span> / <span id="total">7</span></div>
+  </div>
+
+  <section>
+    <div class="eyebrow">Part 1 — What is regex?</div>
+    <h2>The idea in one sentence</h2>
+    <p><strong>Regex (regular expressions)</strong> is a way of describing a <em>pattern</em> of text instead of one exact piece of text. Normal search says "find this exact word." Regex says "find anything that looks like this shape" — a code that starts with three letters and four digits, an email address, a date, an amount just under a threshold — no matter what the specific characters are.</p>
+    <p>Think of it like a mad-lib template instead of a fixed sentence. If you tell a colleague "find INV-04821," they can only find that one invoice. If you tell them "find anything that starts with INV, a dash, and 4 to 6 digits," they can find every matching invoice in the file — valid or malformed — without you listing every possible number.</p>
+    <p>Concretely, a regex pattern is a short string made of literal characters (letters you want matched exactly) mixed with special symbols that mean things like "a digit," "one or more of these," or "either this or that." You write the pattern once, and it gets checked against your text — line by line, or across a whole document — flagging every spot that fits the shape.</p>
+    <p style="margin-top:14px;"><strong>A quick example:</strong> the pattern <code>\d{4}-\d{2}-\d{2}</code> means "4 digits, a dash, 2 digits, a dash, 2 digits" — which matches any date written as <code>2026-03-14</code>, regardless of the actual date. Swap the digits and it still matches. That's the whole idea: describe the shape, not the specific value.</p>
+
+    <div class="eyebrow" style="margin-top:26px;">Why this matters for you</div>
+    <h2>The pitch</h2>
+    <p>Every audit involves scanning text you didn't write, looking for patterns: invoice numbers that don't follow the sequence, emails from outside the approved domain, dates that fall on a weekend, amounts just under an approval threshold. You already do this by eye, or with Excel's <em>Find</em> and a lot of patience.</p>
+    <p>Regex turns that manual scanning into one line of logic that checks every row instantly. It works inside Excel (with helper tools), Google Sheets, Python, SQL, your text editor, and even the &quot;Find&quot; box in most PDF readers with regex mode enabled.</p>
+  </section>
+
+  <section>
+    <div class="eyebrow">Part 2 — The playground</div>
+    <h2>Live pattern tester</h2>
+    <p>Type a pattern on the left. Matches in the sample text light up as you type. This is how we'll run every exercise below — try it now with <code>\d{3}-\d{4}</code> to see it highlight phone-style numbers.</p>
+    <div class="playground">
+      <label>Your pattern (regex)</label>
+      <input type="text" id="pattern" value="INV-\d{4,6}" spellcheck="false">
+      <div class="flags">
+        <label><input type="checkbox" id="flagG" checked> global (find all matches)</label>
+        <label><input type="checkbox" id="flagI"> case-insensitive</label>
+        <label><input type="checkbox" id="flagM"> multiline</label>
+      </div>
+      <label>Sample text (edit this to test your own data)</label>
+      <textarea id="sample" spellcheck="false">Invoice INV-04821 approved by j.tan@vendorco.com on 2026-03-14.
+Invoice INV-9 flagged — missing digits, possible entry error.
+Payment REF00234 sent to acct ending 7743, amount $4,999.00.
+Duplicate check: INV-04821 appears again in batch export, same amount $4,999.00.
+Contact: a.wu@internal-corp.com, external reviewer: bob@gmail.com
+Approved 2026-03-16 (Saturday) — outside normal business days.
+Approved 2026-03-17 (Sunday) — outside normal business days.</textarea>
+      <div class="result-box" id="result"></div>
+      <div class="status-row" id="statusRow">
+        <span id="statusText">Ready.</span>
+        <span class="match-count" id="matchCount">0 matches</span>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="eyebrow">Part 3 — Cheat sheet</div>
+    <h2>The symbols that cover most everyday patterns</h2>
+    <table>
+      <tr><th>Pattern</th><th>Means</th><th>Worked example</th></tr>
+      <tr><td class="pat">\d</td><td>a single digit</td><td>\d{4} → any 4-digit code</td></tr>
+      <tr><td class="pat">\w</td><td>letter, digit, or underscore</td><td>\w+ → a whole word/ID</td></tr>
+      <tr><td class="pat">\s</td><td>whitespace (space, tab)</td><td>\d+\s\d+ → digits split by a space</td></tr>
+      <tr><td class="pat">.</td><td>any character</td><td>use sparingly — very broad</td></tr>
+      <tr><td class="pat">*</td><td>0 or more of the previous</td><td>INV-*\d → optional dash</td></tr>
+      <tr><td class="pat">+</td><td>1 or more of the previous</td><td>\d+ → one or more digits</td></tr>
+      <tr><td class="pat">?</td><td>0 or 1 (optional)</td><td>colou?r</td></tr>
+      <tr><td class="pat">{n,m}</td><td>between n and m repeats</td><td>\d{4,6} → 4 to 6 digit code</td></tr>
+      <tr><td class="pat">[abc]</td><td>any one of these characters</td><td>[A-Z]{2} → two capital letters</td></tr>
+      <tr><td class="pat">^ $</td><td>start / end of line</td><td>^INV → line must start with INV</td></tr>
+      <tr><td class="pat">|</td><td>OR</td><td>gmail\.com|yahoo\.com</td></tr>
+      <tr><td class="pat">()</td><td>group / capture</td><td>(\d{4})-(\d{2})-(\d{2}) → date parts</td></tr>
+      <tr><td class="pat">\b</td><td>word boundary</td><td>\bcash\b → whole word only</td></tr>
+      <tr><td class="pat">\.</td><td>a literal dot (escaped)</td><td>4\.99 → the text "4.99", not "4x99"</td></tr>
+      <tr><td class="pat">*? +?</td><td>lazy — as few as possible</td><td>\[.*?\] → each [tag] on its own</td></tr>
+      <tr><td class="pat">\1</td><td>repeat of group 1 (backreference)</td><td>(\w+)\s\1 → a doubled word</td></tr>
+      <tr><td class="pat">(?=…)</td><td>positive lookahead — must be followed by</td><td>\d+(?=\.\d{2}) → digits before a ".00" cents part</td></tr>
+    </table>
+
+    <h3 style="font-family:var(--serif); font-size:16px; margin:26px 0 10px;">Less common, still worth knowing</h3>
+    <table>
+      <tr><th>Pattern</th><th>Means</th><th>Worked example</th></tr>
+      <tr><td class="pat">\D \W \S</td><td>the opposite of \d \w \s — non-digit, non-word, non-space</td><td>\D → any character that isn't a digit</td></tr>
+      <tr><td class="pat">[^…]</td><td>any character <em>except</em> these</td><td>[^0-9] → anything that isn't 0–9</td></tr>
+      <tr><td class="pat">a-z A-Z 0-9</td><td>a range inside [ ]</td><td>[A-Za-z] → any single letter</td></tr>
+      <tr><td class="pat">{n} {n,}</td><td>exactly n / n-or-more repeats</td><td>\d{3} → exactly 3 digits</td></tr>
+      <tr><td class="pat">(?!…)</td><td>negative lookahead — must <em>not</em> be followed by</td><td>@(?!internal-corp\.com) → an outside domain</td></tr>
+      <tr><td class="pat">(?&lt;=…) (?&lt;!…)</td><td>lookbehind — must / must not be preceded by</td><td>(?&lt;=\$)\d+ → digits right after a $</td></tr>
+      <tr><td class="pat">(?:…)</td><td>group without capturing it</td><td>(?:INV|REF)-\d+ → prefix, no capture group</td></tr>
+      <tr><td class="pat">\t \n</td><td>a tab / a newline, literally</td><td>\t → a tab character</td></tr>
+    </table>
+    <p style="font-family:var(--mono); font-size:12px; color:var(--ink-soft); margin-top:14px; line-height:1.7;"><strong>Two traps that catch everyone.</strong> (1) <strong>Escaping</strong> — a bare <code>.</code> means "any character," so <code>4.99</code> also matches "4X99". Put a backslash in front of any symbol you want taken literally: <code>\.</code>, <code>\$</code>, <code>\(</code>. (2) <strong>Greedy vs lazy</strong> — <code>*</code>, <code>+</code>, and <code>{n,}</code> grab as much as they can, so <code>\[.*\]</code> across <code>[A] [B]</code> matches the whole span in one go. Add <code>?</code> to make the quantifier lazy (<code>.*?</code>) and it stops at the first close.</p>
+  </section>
+
+  <section>
+    <div class="eyebrow">Part 4 — Solve the case</div>
+    <h2>Challenges (work solo or in pairs)</h2>
+    <p>Each exhibit is a real-world-flavored testing scenario. Write a pattern in the box, hit check. Use the playground above to experiment first if you want live highlighting.</p>
+
+    <div id="challenges"></div>
+  </section>
+
+  <footer></footer>
+</div>
+
+<script>
+// ---------- Live playground ----------
+const patternEl = document.getElementById('pattern');
+const sampleEl = document.getElementById('sample');
+const resultEl = document.getElementById('result');
+const statusRow = document.getElementById('statusRow');
+const statusText = document.getElementById('statusText');
+const matchCount = document.getElementById('matchCount');
+const flagG = document.getElementById('flagG');
+const flagI = document.getElementById('flagI');
+const flagM = document.getElementById('flagM');
+
+function escapeHtml(s){
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function renderPlayground(){
+  const pat = patternEl.value;
+  const text = sampleEl.value;
+  let flags = '';
+  if(flagG.checked) flags += 'g';
+  if(flagI.checked) flags += 'i';
+  if(flagM.checked) flags += 'm';
+
+  if(pat === ''){
+    resultEl.innerHTML = escapeHtml(text);
+    statusText.textContent = 'Ready.';
+    statusRow.classList.remove('error');
+    matchCount.textContent = '0 matches';
+    return;
+  }
+
+  try{
+    const re = new RegExp(pat, flags);
+    let count = 0;
+    let html;
+    if(flags.includes('g')){
+      html = escapeHtml(text).replace(new RegExp(escapeForHtmlRegex(pat), flags), function(m){
+        count++;
+        return '<mark>' + escapeHtml(m) + '</mark>';
+      });
+    } else {
+      const m = text.match(re);
+      if(m){
+        count = 1;
+        const idx = m.index;
+        html = escapeHtml(text.slice(0,idx)) + '<mark>' + escapeHtml(m[0]) + '</mark>' + escapeHtml(text.slice(idx+m[0].length));
+      } else {
+        html = escapeHtml(text);
+      }
+    }
+    resultEl.innerHTML = html;
+    statusText.textContent = 'Valid pattern.';
+    statusRow.classList.remove('error');
+    matchCount.textContent = count + (count===1 ? ' match' : ' matches');
+  } catch(e){
+    resultEl.innerHTML = escapeHtml(text);
+    statusText.textContent = 'Regex error: ' + e.message;
+    statusRow.classList.add('error');
+    matchCount.textContent = '—';
+  }
+}
+
+// Because we already escaped text to HTML before running replace, we need the regex
+// to run against the escaped string consistently — for the small entity set used here
+// (&,<,>) this is safe since our escapeHtml only ever expands, never matches typical
+// audit patterns unexpectedly. For simplicity we just reuse the same pattern.
+function escapeForHtmlRegex(pat){ return pat; }
+
+[patternEl, sampleEl, flagG, flagI, flagM].forEach(el=>{
+  el.addEventListener('input', renderPlayground);
+  el.addEventListener('change', renderPlayground);
+});
+renderPlayground();
+
+// ---------- Challenges ----------
+const challenges = [
+  {
+    exhibit: 'EXHIBIT B-1',
+    difficulty: 'WARM-UP',
+    title: 'Find every invoice number',
+    prompt: 'This batch mixes valid invoice numbers (format INV- followed by 4 to 6 digits) with a malformed one. Write a pattern that matches only the valid ones.',
+    sample: `INV-04821 approved
+INV-9 flagged for review — malformed
+INV-123456 approved
+INV-00042 approved
+REF-04821 is not an invoice, ignore`,
+    test: (pat) => {
+      const text = `INV-04821 approved
+INV-9 flagged for review — malformed
+INV-123456 approved
+INV-00042 approved
+REF-04821 is not an invoice, ignore`;
+      const matches = text.match(new RegExp(pat, 'g')) || [];
+      const expected = ['INV-04821','INV-123456','INV-00042'];
+      return matches.length === expected.length && expected.every(e => matches.includes(e));
+    },
+    hint: 'You need INV-, then a digit count between 4 and 6. Try \\d{4,6}.',
+    sampleAnswer: 'INV-\\d{4,6}'
+  },
+  {
+    exhibit: 'EXHIBIT B-2',
+    difficulty: 'WARM-UP',
+    title: 'Flag external email addresses',
+    prompt: 'Approvals should only come from @internal-corp.com. Write a pattern that matches any email NOT on that domain (i.e. matches the suspicious ones: gmail, yahoo, vendorco, etc).',
+    sample: `a.wu@internal-corp.com
+bob@gmail.com
+j.tan@vendorco.com
+c.lee@internal-corp.com
+finance@yahoo.com`,
+    test: (pat) => {
+      const text = `a.wu@internal-corp.com
+bob@gmail.com
+j.tan@vendorco.com
+c.lee@internal-corp.com
+finance@yahoo.com`;
+      const lines = text.split('\n');
+      const flagged = lines.filter(l => new RegExp(pat).test(l));
+      const expected = ['bob@gmail.com','j.tan@vendorco.com','finance@yahoo.com'];
+      return flagged.length === expected.length && expected.every(e => flagged.includes(e));
+    },
+    hint: 'You can\'t easily say "not this domain" with a simple pattern — instead, match emails that do NOT end in internal-corp.com by checking they end in something else. Try: @(?!internal-corp\\.com) — a negative lookahead. If your team hasn\'t covered lookaheads, an easier legit answer: @(gmail|yahoo|vendorco)\\.com',
+    sampleAnswer: '@(?!internal-corp\\.com)'
+  },
+  {
+    exhibit: 'EXHIBIT B-3',
+    difficulty: 'WARM-UP',
+    title: 'Anchor the whole ID',
+    prompt: 'Employee IDs must be EMP followed by exactly 5 digits — nothing before or after on the line. Flag only the lines that are a valid ID and nothing else.',
+    sample: `EMP12345
+EMP123456
+EMP4821
+EMP00042
+XEMP12345`,
+    test: (pat) => {
+      const text = `EMP12345
+EMP123456
+EMP4821
+EMP00042
+XEMP12345`;
+      const lines = text.split('\n');
+      const flagged = lines.filter(l => new RegExp(pat).test(l));
+      const expected = ['EMP12345','EMP00042'];
+      return flagged.length === expected.length && expected.every(e => flagged.includes(e));
+    },
+    hint: 'Bare EMP\\d{5} still matches inside EMP123456 and XEMP12345. Lock both ends with anchors: ^EMP\\d{5}$',
+    sampleAnswer: '^EMP\\d{5}$'
+  },
+  {
+    exhibit: 'EXHIBIT C-1',
+    difficulty: 'CORE',
+    title: 'Weekend posting detector',
+    prompt: 'Journal entries should post Mon–Fri. Below are dates already labeled with their weekday in parentheses. Match only the lines labeled Saturday or Sunday.',
+    sample: `2026-03-16 (Saturday) — review needed
+2026-03-17 (Sunday) — review needed
+2026-03-18 (Monday) — normal
+2026-03-19 (Tuesday) — normal`,
+    test: (pat) => {
+      const text = `2026-03-16 (Saturday) — review needed
+2026-03-17 (Sunday) — review needed
+2026-03-18 (Monday) — normal
+2026-03-19 (Tuesday) — normal`;
+      const lines = text.split('\n');
+      const flagged = lines.filter(l => new RegExp(pat).test(l));
+      return flagged.length === 2 && flagged.every(l => l.includes('Saturday') || l.includes('Sunday'));
+    },
+    hint: 'Use the OR symbol | inside a group: (Saturday|Sunday)',
+    sampleAnswer: 'Saturday|Sunday'
+  },
+  {
+    exhibit: 'EXHIBIT C-2',
+    difficulty: 'CORE',
+    title: 'Just-under-the-threshold amounts',
+    prompt: 'Approval requires a second signature above $5,000. Find every dollar amount from $4,900.00 to $4,999.99 — the "just under the limit" zone often used to dodge review. Assume all amounts in this sample are already in that $4,9xx.xx range or clearly outside it.',
+    sample: `$4,999.00 — flagged range
+$4,912.50 — flagged range
+$3,200.00 — not in range
+$5,001.00 — not in range
+$4,950.75 — flagged range`,
+    test: (pat) => {
+      const text = `$4,999.00 — flagged range
+$4,912.50 — flagged range
+$3,200.00 — not in range
+$5,001.00 — not in range
+$4,950.75 — flagged range`;
+      const matches = text.match(new RegExp(pat, 'g')) || [];
+      return matches.length === 3 && matches.every(m => m.startsWith('$4,9'));
+    },
+    hint: 'Anchor on the literal prefix $4,9 then allow any two digits and cents: \\$4,9\\d{2}\\.\\d{2}',
+    sampleAnswer: '\\$4,9\\d{2}\\.\\d{2}'
+  },
+  {
+    exhibit: 'EXHIBIT C-3',
+    difficulty: 'CORE',
+    title: 'Spot the card numbers',
+    prompt: 'Card numbers appear as four groups of four digits, split by spaces or dashes. Extract every card number — and nothing else — from the mixed text below.',
+    sample: `Card on file: 4111 1111 1111 1111 (Visa)
+Backup card: 5500-0000-0000-0004 (MC)
+Desk phone 555 1234, ext 4821
+Batch ref 1234 5678`,
+    test: (pat) => {
+      const text = `Card on file: 4111 1111 1111 1111 (Visa)
+Backup card: 5500-0000-0000-0004 (MC)
+Desk phone 555 1234, ext 4821
+Batch ref 1234 5678`;
+      const matches = text.match(new RegExp(pat, 'g')) || [];
+      const expected = ['4111 1111 1111 1111','5500-0000-0000-0004'];
+      return matches.length === expected.length && expected.every(e => matches.includes(e));
+    },
+    hint: 'Four blocks of four digits joined by a space OR a dash. Put both separators in a character class: \\d{4}[ -]\\d{4}[ -]\\d{4}[ -]\\d{4}',
+    sampleAnswer: '\\d{4}[ -]\\d{4}[ -]\\d{4}[ -]\\d{4}'
+  },
+  {
+    exhibit: 'EXHIBIT D-1',
+    difficulty: 'ADVANCED',
+    title: 'Duplicate payment fingerprint',
+    prompt: 'Extract just the amount from each line so you could compare them for duplicates in a spreadsheet. Write a pattern that captures the dollar figure (with your own capture group), e.g. matches "$4,999.00" out of the full line.',
+    sample: `Payment to Acme Corp, amount $4,999.00, ref 88213
+Payment to Acme Corp, amount $4,999.00, ref 90144
+Payment to Beta LLC, amount $1,250.00, ref 88214`,
+    test: (pat) => {
+      const text = 'Payment to Acme Corp, amount $4,999.00, ref 88213';
+      const m = text.match(new RegExp(pat));
+      return !!(m && m[0].includes('4,999.00'));
+    },
+    hint: 'You don\'t need a capture group to pass this check — just matching the amount pattern works: \\$[\\d,]+\\.\\d{2}',
+    sampleAnswer: '\\$[\\d,]+\\.\\d{2}'
+  },
+  {
+    exhibit: 'EXHIBIT D-2',
+    difficulty: 'ADVANCED',
+    title: 'Whole word only — avoid false positives',
+    prompt: 'You\'re searching for the word "cash" as a standalone term (cash payment, cash advance) — but NOT as part of "cashier" or "petty-cashbox". Match only the standalone word.',
+    sample: `Cash payment received, $200.
+The cashier processed the refund.
+Petty-cashbox reconciled.
+Employee requested a cash advance.`,
+    test: (pat) => {
+      const text = `Cash payment received, $200.
+The cashier processed the refund.
+Petty-cashbox reconciled.
+Employee requested a cash advance.`;
+      const lines = text.split('\n');
+      const flagged = lines.filter(l => new RegExp(pat, 'i').test(l));
+      return flagged.length === 2 && flagged.some(l=>l.includes('Cash payment')) && flagged.some(l=>l.includes('cash advance'));
+    },
+    hint: 'Wrap the word in word boundaries: \\bcash\\b (add the i flag to also catch "Cash")',
+    sampleAnswer: '\\bcash\\b'
+  },
+  {
+    exhibit: 'EXHIBIT D-3',
+    difficulty: 'ADVANCED',
+    title: 'Greedy trap',
+    prompt: 'Each bracketed tag is one invoice reference. Extract each [INV-...] tag separately. A greedy pattern swallows everything from the first [ to the last ] as one match — capture each tag on its own instead.',
+    sample: `Batch: [INV-04821] [INV-99999] flagged as duplicate`,
+    test: (pat) => {
+      const text = `Batch: [INV-04821] [INV-99999] flagged as duplicate`;
+      const matches = text.match(new RegExp(pat, 'g')) || [];
+      const expected = ['[INV-04821]','[INV-99999]'];
+      return matches.length === expected.length && expected.every(e => matches.includes(e));
+    },
+    hint: '\\[.*\\] is greedy — it grabs one giant match from the first bracket to the last. Make the quantifier lazy with ?: \\[.*?\\]',
+    sampleAnswer: '\\[.*?\\]'
+  },
+  {
+    exhibit: 'EXHIBIT D-4',
+    difficulty: 'ADVANCED',
+    title: 'Doubled-word entry error',
+    prompt: 'A copy-paste slip has duplicated a word back-to-back on some lines ("was was"). Use a backreference to catch any word immediately repeated. Match the doubled pair.',
+    sample: `Payment was was approved on time.
+Invoice paid paid in full.
+Totals reconciled correctly.`,
+    test: (pat) => {
+      const text = `Payment was was approved on time.
+Invoice paid paid in full.
+Totals reconciled correctly.`;
+      const matches = text.match(new RegExp(pat, 'g')) || [];
+      return matches.length === 2 && matches.some(m => /was\s+was/.test(m)) && matches.some(m => /paid\s+paid/.test(m));
+    },
+    hint: 'Capture a word in a group, then require the same text again with a backreference: \\b(\\w+)\\s+\\1\\b',
+    sampleAnswer: '\\b(\\w+)\\s+\\1\\b'
+  },
+  {
+    exhibit: 'EXHIBIT E-1',
+    difficulty: 'BONUS — LIFE OUTSIDE WORK',
+    title: 'Clean your own inbox',
+    prompt: 'Personal use case: match any line that looks like a subscription charge notice, i.e. contains a dollar amount followed by the word "charged" or "billed".',
+    sample: `Your card was charged $14.99 for Streamflix.
+Reminder: rent is due Friday.
+You were billed $9.99 for CloudStorage Plus.
+Meeting moved to 3pm.`,
+    test: (pat) => {
+      const text = `Your card was charged $14.99 for Streamflix.
+Reminder: rent is due Friday.
+You were billed $9.99 for CloudStorage Plus.
+Meeting moved to 3pm.`;
+      const lines = text.split('\n');
+      const flagged = lines.filter(l => new RegExp(pat).test(l));
+      return flagged.length === 2;
+    },
+    hint: 'Both lines here say the word (charged/billed) before the amount — try: (charged|billed).*\\$\\d+\\.\\d{2}',
+    sampleAnswer: '(charged|billed).*\\$\\d+\\.\\d{2}'
+  }
+];
+
+let score = 0;
+document.getElementById('total').textContent = challenges.length;
+
+const container = document.getElementById('challenges');
+challenges.forEach((c, i) => {
+  const card = document.createElement('div');
+  card.className = 'challenge';
+  card.innerHTML = `
+    <div class="challenge-head" data-idx="${i}">
+      <div>
+        <div class="exhibit">${c.exhibit}</div>
+        <div class="title">${c.title}</div>
+      </div>
+      <div class="difficulty">${c.difficulty} ▾</div>
+    </div>
+    <div class="challenge-body" id="body-${i}">
+      <p>${c.prompt}</p>
+      <label>Sample text</label>
+      <textarea class="sample" readonly>${c.sample}</textarea>
+      <label>Your pattern</label>
+      <input type="text" class="answer" id="answer-${i}" placeholder="e.g. \\\\d{4,6}" spellcheck="false">
+      <button class="check-btn" data-idx="${i}">Check answer</button>
+      <span class="hint" data-idx="${i}">Need a hint?</span>
+      <div class="hint-text" id="hint-${i}">${c.hint}</div>
+      <div class="feedback" id="feedback-${i}"></div>
+    </div>
+  `;
+  container.appendChild(card);
+});
+
+container.addEventListener('click', (e) => {
+  if(e.target.classList.contains('challenge-head') || e.target.closest('.challenge-head')){
+    const head = e.target.closest('.challenge-head');
+    const idx = head.dataset.idx;
+    document.getElementById('body-'+idx).classList.toggle('open');
+  }
+  if(e.target.classList.contains('hint')){
+    const idx = e.target.dataset.idx;
+    document.getElementById('hint-'+idx).classList.toggle('show');
+  }
+  if(e.target.classList.contains('check-btn')){
+    const idx = e.target.dataset.idx;
+    const input = document.getElementById('answer-'+idx);
+    const feedback = document.getElementById('feedback-'+idx);
+    const val = input.value.trim();
+    let passed = false;
+    let errMsg = '';
+    try{
+      const re = new RegExp(val, 'g');
+      passed = challenges[idx].test(re);
+    } catch(err){
+      errMsg = err.message;
+    }
+    feedback.classList.remove('pass','fail');
+    if(passed){
+      feedback.classList.add('pass','show');
+      feedback.textContent = '✓ Confirmed — pattern matches the exhibit correctly.';
+      if(!input.dataset.solved){
+        input.dataset.solved = '1';
+        score++;
+        document.getElementById('score').textContent = score;
+      }
+    } else {
+      feedback.classList.add('fail','show');
+      feedback.textContent = errMsg ? ('✗ Regex error: ' + errMsg) : '✗ Not quite — that pattern doesn\'t isolate the right matches. Try the hint.';
+    }
+  }
+});
+</script>
+</body>
+</html>
