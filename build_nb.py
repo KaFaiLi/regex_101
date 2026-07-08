@@ -70,7 +70,10 @@ def show_matches(pattern, text, flags=0):
     except re.error as e:
         print("Regex error:", e)
         return
-    highlighted = rx.sub(lambda m: "»" + m.group(0) + "«", text)
+    # ANSI reverse-video + bold: Jupyter renders it, and reverse video swaps fg/bg
+    # so it stays readable in both light and dark themes.
+    HL, RESET = "\\033[1;7m", "\\033[0m"
+    highlighted = rx.sub(lambda m: HL + m.group(0) + RESET, text)
     n = len(rx.findall(text))
     print(highlighted)
     print("\\n[{} match(es)]".format(n))
@@ -80,8 +83,9 @@ def matches_of(pattern, text, flags=0):
     even when your pattern has ( ) or a backreference."""
     return [m.group(0) for m in re.finditer(pattern, text, flags)]
 
-def check(pattern, test):
-    """Run a challenge's test against your pattern and print pass/fail."""
+def check(pattern, test, text=None):
+    """Run a challenge's test against your pattern, print pass/fail, and — right or
+    wrong — show what the pattern actually matched so you can learn from the result."""
     try:
         ok = test(pattern)
     except re.error as e:
@@ -89,6 +93,9 @@ def check(pattern, test):
         return
     print("✓ Confirmed — pattern matches the exhibit correctly." if ok
           else "✗ Not quite — that pattern doesn't isolate the right matches. Try the hint.")
+    if text is not None and pattern:
+        print("\\n— what your pattern matched —")
+        show_matches(pattern, text)
 
 print("Helpers ready.")''')
 
@@ -311,7 +318,7 @@ for c in challenges:
     body = 'text = {sample}\n\n'.format(sample=sample_literal)
     body += 'your_pattern = r""   # <-- write your pattern here\n\n'
     body += 'def _test(pat):\n{test}\n\n'.format(test=c["test"])
-    body += 'check(your_pattern, _test)\n\n'
+    body += 'check(your_pattern, _test, text)\n\n'
     body += '# --- stuck? ---\n'
     body += '# HINT:   {hint}\n'.format(hint=c["hint"])
     body += '# ANSWER: your_pattern = {ans}\n'.format(ans=repr(c["ans"]))

@@ -199,6 +199,15 @@
   .feedback.show{display:block;}
   .feedback.pass{background:var(--good-bg); color:var(--good); border:1px solid var(--good);}
   .feedback.fail{background:#f3e0dd; color:var(--stamp); border:1px solid var(--stamp);}
+  .match-preview{
+    display:none; margin-top:10px; padding:8px 10px; border-radius:2px;
+    background:var(--paper-2, #efe9dd); border:1px solid var(--line, #cbbfa6);
+  }
+  .match-preview.show{display:block;}
+  .match-preview .mp-label{font-family:var(--mono); font-size:11px; letter-spacing:1px;
+    color:var(--ink-soft); margin-bottom:6px;}
+  .match-preview .mp-text{font-family:var(--mono); font-size:12px; white-space:pre-wrap;
+    line-height:1.6; color:var(--ink);}
   .hint{
     font-family:var(--mono); font-size:11.5px; color:var(--ink-soft);
     margin-top:8px; cursor:pointer; text-decoration:underline dotted;
@@ -681,6 +690,7 @@ challenges.forEach((c, i) => {
       <span class="hint" data-idx="${i}">Need a hint?</span>
       <span class="solution" data-idx="${i}">Show solution</span>
       <div class="hint-text" id="hint-${i}">${c.hint}</div>
+      <div class="match-preview" id="preview-${i}"></div>
       <div class="feedback" id="feedback-${i}"></div>
       <div class="solution-text" id="solution-${i}">
         <div><strong>Answer:</strong> <code>${c.sampleAnswer.replace(/</g,'&lt;')}</code></div>
@@ -690,6 +700,23 @@ challenges.forEach((c, i) => {
   `;
   container.appendChild(card);
 });
+
+function renderMatchPreview(el, text, pat){
+  // Show what the pattern actually matches, right or wrong — learn from the result.
+  el.classList.add('show');
+  if(pat === ''){
+    el.innerHTML = '<div class="mp-label">MATCHES — 0</div><div class="mp-text">'
+      + escapeHtml(text) + '</div>';
+    return;
+  }
+  let count = 0;
+  const html = escapeHtml(text).replace(new RegExp(pat, 'g'), function(m){
+    count++;
+    return m === '' ? '' : '<mark>' + escapeHtml(m) + '</mark>';
+  });
+  el.innerHTML = '<div class="mp-label">MATCHES — ' + count + '</div>'
+    + '<div class="mp-text">' + html + '</div>';
+}
 
 container.addEventListener('click', (e) => {
   if(e.target.classList.contains('challenge-head') || e.target.closest('.challenge-head')){
@@ -709,14 +736,17 @@ container.addEventListener('click', (e) => {
     const idx = e.target.dataset.idx;
     const input = document.getElementById('answer-'+idx);
     const feedback = document.getElementById('feedback-'+idx);
+    const preview = document.getElementById('preview-'+idx);
     const val = input.value.trim();
     let passed = false;
     let errMsg = '';
     try{
       const re = new RegExp(val, 'g');
       passed = challenges[idx].test(re);
+      renderMatchPreview(preview, challenges[idx].sample, val);
     } catch(err){
       errMsg = err.message;
+      preview.classList.remove('show');
     }
     feedback.classList.remove('pass','fail');
     if(passed){
