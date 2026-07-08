@@ -206,6 +206,16 @@
   }
   .hint-text{display:none; margin-top:6px; font-size:12px; color:var(--ink-soft); font-style:italic;}
   .hint-text.show{display:block;}
+  .solution{
+    font-family:var(--mono); font-size:11.5px; color:var(--ink-soft);
+    margin-top:8px; margin-left:14px; cursor:pointer; text-decoration:underline dotted;
+    display:inline-block;
+  }
+  .solution-text{display:none; margin-top:6px; font-size:12px; color:var(--ink);
+    border-left:2px solid var(--stamp); padding-left:10px;}
+  .solution-text.show{display:block;}
+  .solution-text code{font-family:var(--mono); background:var(--paper-2, #efe9dd); padding:1px 4px; border-radius:3px;}
+  .solution-text .design{color:var(--ink-soft); margin-top:4px;}
 
   .scoreboard{
     font-family:var(--mono);
@@ -428,7 +438,8 @@ REF-04821 is not an invoice, ignore`;
       return matches.length === expected.length && expected.every(e => matches.includes(e));
     },
     hint: 'You need INV-, then a digit count between 4 and 6. Try \\d{4,6}.',
-    sampleAnswer: 'INV-\\d{4,6}'
+    sampleAnswer: 'INV-\\d{4,6}',
+    explain: 'The literal <code>INV-</code> pins the prefix, then <code>\\d{4,6}</code> demands 4 to 6 digits. <strong>Design:</strong> the count bound is the whole exercise — a lazy <code>\\d+</code> would accept <code>INV-9</code>, and the fixed <code>INV-</code> prefix drops <code>REF-04821</code>. Bounding the repeat is how you reject the malformed short one.'
   },
   {
     exhibit: 'EXHIBIT B-2',
@@ -452,7 +463,8 @@ finance@yahoo.com`;
       return flagged.length === expected.length && expected.every(e => flagged.includes(e));
     },
     hint: 'You can\'t easily say "not this domain" with a simple pattern — instead, match emails that do NOT end in internal-corp.com by checking they end in something else. Try: @(?!internal-corp\\.com) — a negative lookahead. If your team hasn\'t covered lookaheads, an easier legit answer: @(gmail|yahoo|vendorco)\\.com',
-    sampleAnswer: '@(?!internal-corp\\.com)'
+    sampleAnswer: '@(?!internal-corp\\.com)',
+    explain: 'A negative lookahead: match the <code>@</code> only when it is NOT followed by the approved domain. <strong>Design:</strong> instead of listing every bad provider, invert the whitelist — one rule flags anything off-domain and keeps working when a new external sender shows up. The <code>\\.</code> is escaped so the dot stays literal, not "any character".'
   },
   {
     exhibit: 'EXHIBIT B-3',
@@ -476,7 +488,8 @@ XEMP12345`;
       return flagged.length === expected.length && expected.every(e => flagged.includes(e));
     },
     hint: 'Bare EMP\\d{5} still matches inside EMP123456 and XEMP12345. Lock both ends with anchors: ^EMP\\d{5}$',
-    sampleAnswer: '^EMP\\d{5}$'
+    sampleAnswer: '^EMP\\d{5}$',
+    explain: '<code>^</code> and <code>$</code> anchor the match to the start and end of the line, so the line must be exactly <code>EMP</code> plus 5 digits and nothing else. <strong>Design:</strong> the anchors are the whole point — bare <code>EMP\\d{5}</code> still matches <em>inside</em> <code>EMP123456</code> and <code>XEMP12345</code>. <code>$</code> rejects the 6-digit line; <code>^</code> rejects the <code>X</code> prefix.'
   },
   {
     exhibit: 'EXHIBIT C-1',
@@ -497,7 +510,8 @@ XEMP12345`;
       return flagged.length === 2 && flagged.every(l => l.includes('Saturday') || l.includes('Sunday'));
     },
     hint: 'Use the OR symbol | inside a group: (Saturday|Sunday)',
-    sampleAnswer: 'Saturday|Sunday'
+    sampleAnswer: 'Saturday|Sunday',
+    explain: 'Alternation with <code>|</code> matches either weekend word. <strong>Design:</strong> the weekday labels are already spelled out in the text, so a plain literal OR is enough — no need to compute the day from the date. Lazy on purpose: match the evidence that is already there rather than re-deriving it.'
   },
   {
     exhibit: 'EXHIBIT C-2',
@@ -519,7 +533,8 @@ $4,950.75 — flagged range`;
       return matches.length === 3 && matches.every(m => m.startsWith('$4,9'));
     },
     hint: 'Anchor on the literal prefix $4,9 then allow any two digits and cents: \\$4,9\\d{2}\\.\\d{2}',
-    sampleAnswer: '\\$4,9\\d{2}\\.\\d{2}'
+    sampleAnswer: '\\$4,9\\d{2}\\.\\d{2}',
+    explain: 'The literal <code>$4,9</code> prefix pins the just-under-5000 band, <code>\\d{2}</code> fills the last two dollar digits, and <code>\\.\\d{2}</code> takes the cents. <strong>Design:</strong> <code>$</code> and <code>.</code> are escaped so they are literal, not regex metacharacters. Hard-coding <code>4,9</code> is what scopes the search to the $4,900–4,999.99 dodge zone instead of any amount.'
   },
   {
     exhibit: 'EXHIBIT C-3',
@@ -540,7 +555,8 @@ Batch ref 1234 5678`;
       return matches.length === expected.length && expected.every(e => matches.includes(e));
     },
     hint: 'Four blocks of four digits joined by a space OR a dash. Put both separators in a character class: \\d{4}[ -]\\d{4}[ -]\\d{4}[ -]\\d{4}',
-    sampleAnswer: '\\d{4}[ -]\\d{4}[ -]\\d{4}[ -]\\d{4}'
+    sampleAnswer: '\\d{4}[ -]\\d{4}[ -]\\d{4}[ -]\\d{4}',
+    explain: 'Four blocks of four digits, each pair joined by a separator. <strong>Design:</strong> the <code>[ -]</code> character class accepts a space OR a dash in the same slot, so the Visa (spaces) and Mastercard (dashes) formats both match with one pattern. The rigid four-block shape is what rejects the phone number and the short batch ref.'
   },
   {
     exhibit: 'EXHIBIT D-1',
@@ -556,7 +572,8 @@ Payment to Beta LLC, amount $1,250.00, ref 88214`,
       return !!(m && m[0].includes('4,999.00'));
     },
     hint: 'You don\'t need a capture group to pass this check — just matching the amount pattern works: \\$[\\d,]+\\.\\d{2}',
-    sampleAnswer: '\\$[\\d,]+\\.\\d{2}'
+    sampleAnswer: '\\$[\\d,]+\\.\\d{2}',
+    explain: '<code>[\\d,]+</code> matches a run of digits and commas together — the thousands separator lives inside the class — then <code>\\.\\d{2}</code> takes the cents. <strong>Design:</strong> putting <code>,</code> in the character class lets one token span <code>4,999</code> without special-casing the comma, so the amount comes out clean for a duplicate comparison in a spreadsheet.'
   },
   {
     exhibit: 'EXHIBIT D-2',
@@ -577,7 +594,8 @@ Employee requested a cash advance.`;
       return flagged.length === 2 && flagged.some(l=>l.includes('Cash payment')) && flagged.some(l=>l.includes('cash advance'));
     },
     hint: 'Wrap the word in word boundaries: \\bcash\\b (add the i flag to also catch "Cash")',
-    sampleAnswer: '\\bcash\\b'
+    sampleAnswer: '\\bcash\\b',
+    explain: 'Word boundaries on both sides isolate <code>cash</code> as a standalone word. <strong>Design:</strong> <code>\\b</code> is a zero-width assertion — it matches the edge between a word character and a non-word character without consuming anything. That edge does not exist after <code>cash</code> in <code>cashier</code> or <code>cashbox</code>, so those fail. The check adds the <code>i</code> flag so <code>Cash</code> is caught too.'
   },
   {
     exhibit: 'EXHIBIT D-3',
@@ -592,7 +610,8 @@ Employee requested a cash advance.`;
       return matches.length === expected.length && expected.every(e => matches.includes(e));
     },
     hint: '\\[.*\\] is greedy — it grabs one giant match from the first bracket to the last. Make the quantifier lazy with ?: \\[.*?\\]',
-    sampleAnswer: '\\[.*?\\]'
+    sampleAnswer: '\\[.*?\\]',
+    explain: 'Escaped brackets with a lazy <code>.*?</code> between them. <strong>Design:</strong> the <code>?</code> makes the star lazy, so each match stops at the <em>first</em> <code>]</code> it can. A greedy <code>\\[.*\\]</code> would run from the first <code>[</code> to the last <code>]</code> and swallow both tags as one span. Lazy quantifier = each tag captured on its own.'
   },
   {
     exhibit: 'EXHIBIT D-4',
@@ -610,7 +629,8 @@ Totals reconciled correctly.`;
       return matches.length === 2 && matches.some(m => /was\s+was/.test(m)) && matches.some(m => /paid\s+paid/.test(m));
     },
     hint: 'Capture a word in a group, then require the same text again with a backreference: \\b(\\w+)\\s+\\1\\b',
-    sampleAnswer: '\\b(\\w+)\\s+\\1\\b'
+    sampleAnswer: '\\b(\\w+)\\s+\\1\\b',
+    explain: 'Capture a word in group 1, then <code>\\1</code> requires the exact same text again after whitespace. <strong>Design:</strong> a backreference matches by <em>value</em>, not by pattern, so it catches any doubled word — <code>was was</code>, <code>paid paid</code> — without you listing them. The <code>\\b</code> boundaries keep it to whole-word repeats, not fragments inside longer words.'
   },
   {
     exhibit: 'EXHIBIT E-1',
@@ -631,7 +651,8 @@ Meeting moved to 3pm.`;
       return flagged.length === 2;
     },
     hint: 'Both lines here say the word (charged/billed) before the amount — try: (charged|billed).*\\$\\d+\\.\\d{2}',
-    sampleAnswer: '(charged|billed).*\\$\\d+\\.\\d{2}'
+    sampleAnswer: '(charged|billed).*\\$\\d+\\.\\d{2}',
+    explain: 'Alternation picks the trigger word, then <code>.*</code> bridges to a dollar amount. <strong>Design:</strong> the line must have BOTH a billing verb (<code>charged</code>/<code>billed</code>) AND a <code>$</code> figure, so plain reminders with no money do not match. <code>.*</code> allows any text between the word and the amount, which is why the two orderings still both hit.'
   }
 ];
 
@@ -658,8 +679,13 @@ challenges.forEach((c, i) => {
       <input type="text" class="answer" id="answer-${i}" placeholder="e.g. \\\\d{4,6}" spellcheck="false">
       <button class="check-btn" data-idx="${i}">Check answer</button>
       <span class="hint" data-idx="${i}">Need a hint?</span>
+      <span class="solution" data-idx="${i}">Show solution</span>
       <div class="hint-text" id="hint-${i}">${c.hint}</div>
       <div class="feedback" id="feedback-${i}"></div>
+      <div class="solution-text" id="solution-${i}">
+        <div><strong>Answer:</strong> <code>${c.sampleAnswer.replace(/</g,'&lt;')}</code></div>
+        <div class="design">${c.explain}</div>
+      </div>
     </div>
   `;
   container.appendChild(card);
@@ -674,6 +700,10 @@ container.addEventListener('click', (e) => {
   if(e.target.classList.contains('hint')){
     const idx = e.target.dataset.idx;
     document.getElementById('hint-'+idx).classList.toggle('show');
+  }
+  if(e.target.classList.contains('solution')){
+    const idx = e.target.dataset.idx;
+    document.getElementById('solution-'+idx).classList.toggle('show');
   }
   if(e.target.classList.contains('check-btn')){
     const idx = e.target.dataset.idx;
